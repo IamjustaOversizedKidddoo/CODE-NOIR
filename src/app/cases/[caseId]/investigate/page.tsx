@@ -55,7 +55,7 @@ export default function InvestigationRoomPage() {
         const res = await fetch(`/api/cases/${caseId}`);
         const data = await res.json();
         if (data.success) {
-          setProject(data.project);
+          setProject(data.case || data.project);
           runInvestigation(activeType, targetSymbol);
         }
       } catch (err) {
@@ -125,7 +125,7 @@ export default function InvestigationRoomPage() {
         projectName={project?.name || 'Crime Scene'}
         primaryLang={project?.primaryLang || 'TypeScript'}
         totalFiles={project?.totalFiles || project?.files?.length || 0}
-        totalSymbols={project?.symbols?.length || 0}
+        totalSymbols={project?.totalSymbols || project?.symbols?.length || 0}
         status={project?.status || 'READY'}
         onOpenSearch={() => setSearchOpen(true)}
       />

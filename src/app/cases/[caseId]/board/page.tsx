@@ -1,12 +1,67 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { CaseHeader } from '@/components/detective/CaseHeader';
 import { DetectiveSidebar } from '@/components/detective/DetectiveSidebar';
 import { CaseBreadcrumb } from '@/components/detective/CaseBreadcrumb';
-import { CrimeSceneBoard } from '@/components/detective/CrimeSceneBoard';
+import { CrimeSceneBoard, BoardNode, BoardEdge } from '@/components/detective/CrimeSceneBoard';
 import { GlobalSearchModal } from '@/components/detective/GlobalSearchModal';
+
+/**
+ * The raw graph mixes files and every symbol (thousands of nodes). The board shows
+ * files only: symbol-to-symbol CALLS are rolled up into weighted file-to-file
+ * connections, and each file card carries its symbol count.
+ */
+function buildFileBoard(graph: any): { nodes: BoardNode[]; edges: BoardEdge[] } {
+  if (!graph?.nodes) return { nodes: [], edges: [] };
+
+  const fileIdByPath = new Map<string, string>();
+  const fileOf = new Map<string, string>(); // any node id -> owning file id
+  const symbolCount = new Map<string, number>();
+  for (const n of graph.nodes) {
+    if (n.type === 'FILE') {
+      fileIdByPath.set(n.path, n.id);
+      fileOf.set(n.id, n.id);
+    }
+  }
+  for (const n of graph.nodes) {
+    if (n.type !== 'SYMBOL') continue;
+    const fileId = fileIdByPath.get(n.path);
+    if (!fileId) continue;
+    fileOf.set(n.id, fileId);
+    symbolCount.set(fileId, (symbolCount.get(fileId) || 0) + 1);
+  }
+
+  const merged = new Map<string, BoardEdge>();
+  for (const e of graph.edges || []) {
+    const source = fileOf.get(e.source);
+    const target = fileOf.get(e.target);
+    if (!source || !target || source === target) continue;
+    const key = `${source}->${target}`;
+    const existing = merged.get(key);
+    if (existing) {
+      existing.weight = (existing.weight || 1) + 1;
+      if (e.relationship === 'IMPORTS') existing.relationship = 'IMPORTS';
+    } else {
+      merged.set(key, { id: key, source, target, relationship: e.relationship || 'CALLS', weight: 1 });
+    }
+  }
+
+  const nodes: BoardNode[] = graph.nodes
+    .filter((n: any) => n.type === 'FILE')
+    .map((n: any) => ({
+      id: n.id,
+      name: n.name,
+      path: n.path,
+      type: n.isEntry ? 'ENTRY_POINT' : 'CORE_MODULE',
+      subsystem: n.path?.split('/')[1]?.toUpperCase() || 'ROOT',
+      symbolCount: symbolCount.get(n.id) || 0,
+      confidence: 'CONFIRMED',
+    }));
+
+  return { nodes, edges: [...merged.values()] };
+}
 
 export default function CrimeSceneBoardPage() {
   const params = useParams();
@@ -17,6 +72,7 @@ export default function CrimeSceneBoardPage() {
   const [graphData, setGraphData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
+  const board = useMemo(() => buildFileBoard(graphData), [graphData]);
 
   useEffect(() => {
     if (!caseId) return;
@@ -30,7 +86,7 @@ export default function CrimeSceneBoardPage() {
         const pData = await projRes.json();
         const gData = await graphRes.json();
 
-        if (pData.success) setProject(pData.project);
+        if (pData.success) setProject(pData.case || pData.project);
         if (gData.success) setGraphData(gData.graph);
       } catch (err) {
         console.error('Failed to load board data:', err);
@@ -53,28 +109,6 @@ export default function CrimeSceneBoardPage() {
     );
   }
 
-  // Format real repository nodes with grid positions for CrimeSceneBoard
-  const formattedNodes =
-    graphData?.nodes?.map((n: any, idx: number) => {
-      const col = idx % 3;
-      const row = Math.floor(idx / 3);
-      return {
-        id: n.id,
-        name: n.name,
-        path: n.path,
-        type: n.isEntry
-          ? 'ENTRY_POINT'
-          : n.type === 'SYMBOL'
-          ? 'SERVICE'
-          : 'CORE_MODULE',
-        subsystem: n.path?.split('/')[0]?.toUpperCase() || 'CORE',
-        importanceScore: n.isEntry ? 95 : n.type === 'FILE' ? 80 : 65,
-        confidence: 'CONFIRMED',
-        x: 80 + col * 300,
-        y: 60 + row * 180,
-      };
-    }) || [];
-
   return (
     <div className="min-h-screen bg-[#F5F1E8] text-[#171717] font-mono flex flex-col">
       <CaseHeader
@@ -83,7 +117,7 @@ export default function CrimeSceneBoardPage() {
         projectName={project?.name || 'Crime Scene'}
         primaryLang={project?.primaryLang || 'TypeScript'}
         totalFiles={project?.totalFiles || project?.files?.length || 0}
-        totalSymbols={project?.symbols?.length || 0}
+        totalSymbols={project?.totalSymbols || project?.symbols?.length || 0}
         status={project?.status || 'READY'}
         onOpenSearch={() => setSearchOpen(true)}
       />
@@ -112,8 +146,8 @@ export default function CrimeSceneBoardPage() {
 
           <CrimeSceneBoard
             caseId={caseId}
-            nodes={formattedNodes}
-            edges={graphData?.edges || []}
+            nodes={board.nodes}
+            edges={board.edges}
           />
         </main>
       </div>
