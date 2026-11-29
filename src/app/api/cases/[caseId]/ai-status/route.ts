@@ -9,9 +9,9 @@ export async function GET(
     const { caseId } = await params;
     const config = getAIConfig();
 
-    const groqConfigured = Boolean(process.env.GROQ_API_KEY);
-    const geminiConfigured = Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY);
-    const openaiConfigured = Boolean(process.env.OPENAI_API_KEY);
+    const groqConfigured = Boolean(config.groqApiKey);
+    const geminiConfigured = Boolean(config.geminiApiKey);
+    const openaiConfigured = Boolean(config.openaiApiKey);
 
     return NextResponse.json({
       success: true,

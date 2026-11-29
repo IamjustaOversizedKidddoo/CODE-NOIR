@@ -9,13 +9,20 @@ export async function POST(
 ) {
   try {
     const { caseId } = await context.params;
-    const body = await req.json();
-    const { answers, userId } = body;
+    const body = await req.json().catch(() => null);
+    const answers = body?.answers ?? [];
+
+    if (!Array.isArray(answers)) {
+      return NextResponse.json(
+        { success: false, error: '`answers` must be an array.', code: 'INVALID_ASSESSMENT' },
+        { status: 400 }
+      );
+    }
 
     const result = await evaluateFinalAssessment({
       projectId: caseId,
-      userId,
-      answers: answers || [],
+      userId: body?.userId,
+      answers,
     });
 
     return NextResponse.json({

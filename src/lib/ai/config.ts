@@ -16,6 +16,18 @@ export interface AIConfig {
   anthropicApiKey?: string;
 }
 
+// Values copied verbatim from .env.example (e.g. "gsk_your_groq_api_key_here") are not real keys.
+const PLACEHOLDER_KEY = /your[_-]|_here$|placeholder|changeme|^x+$/i;
+
+/** First env var among `names` holding a real-looking API key; empty and placeholder values count as unset. */
+export function readApiKey(...names: string[]): string | undefined {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value && !PLACEHOLDER_KEY.test(value)) return value;
+  }
+  return undefined;
+}
+
 export function getAIConfig(): AIConfig {
   const envProvider = (
     process.env.AI_PROVIDER ||
@@ -23,19 +35,30 @@ export function getAIConfig(): AIConfig {
     ''
   ).toLowerCase();
 
+  const groqApiKey = readApiKey('GROQ_API_KEY');
+  const geminiApiKey = readApiKey('GEMINI_API_KEY', 'GOOGLE_AI_API_KEY');
+  const openaiApiKey = readApiKey('OPENAI_API_KEY');
+  const anthropicApiKey = readApiKey('ANTHROPIC_API_KEY');
+
   let provider: AIProviderName = 'mock';
 
   if (process.env.NODE_ENV === 'test') {
     provider = (envProvider as AIProviderName) || 'mock';
-  } else if (envProvider === 'groq' || envProvider === 'gemini' || envProvider === 'openai' || envProvider === 'anthropic') {
+  } else if (
+    envProvider === 'mock' ||
+    envProvider === 'groq' ||
+    envProvider === 'gemini' ||
+    envProvider === 'openai' ||
+    envProvider === 'anthropic'
+  ) {
     provider = envProvider as AIProviderName;
-  } else if (process.env.GROQ_API_KEY) {
+  } else if (groqApiKey) {
     provider = 'groq';
-  } else if (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY) {
+  } else if (geminiApiKey) {
     provider = 'gemini';
-  } else if (process.env.OPENAI_API_KEY) {
+  } else if (openaiApiKey) {
     provider = 'openai';
-  } else if (process.env.ANTHROPIC_API_KEY) {
+  } else if (anthropicApiKey) {
     provider = 'anthropic';
   } else {
     provider = 'mock';
@@ -55,17 +78,17 @@ export function getAIConfig(): AIConfig {
 
   return {
     provider,
-    fallbackProvider: fallbackProvider || (provider === 'groq' && process.env.GEMINI_API_KEY ? 'gemini' : undefined),
+    fallbackProvider: fallbackProvider || (provider === 'groq' && geminiApiKey ? 'gemini' : undefined),
     model: process.env.LLM_MODEL || defaultModels[provider] || 'llama-3.3-70b-versatile',
     temperature: parseFloat(process.env.LLM_TEMPERATURE || '0.2'),
     maxOutputTokens: parseInt(process.env.LLM_MAX_TOKENS || '4096', 10),
     timeoutMs: parseInt(process.env.LLM_TIMEOUT_MS || '30000', 10),
     retryCount: parseInt(process.env.LLM_RETRY_COUNT || '2', 10),
-    groqApiKey: process.env.GROQ_API_KEY,
+    groqApiKey,
     groqModel: process.env.GROQ_MODEL || defaultModels.groq,
-    geminiApiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY,
+    geminiApiKey,
     geminiModel: process.env.GEMINI_MODEL || defaultModels.gemini,
-    openaiApiKey: process.env.OPENAI_API_KEY,
-    anthropicApiKey: process.env.ANTHROPIC_API_KEY,
+    openaiApiKey,
+    anthropicApiKey,
   };
 }
