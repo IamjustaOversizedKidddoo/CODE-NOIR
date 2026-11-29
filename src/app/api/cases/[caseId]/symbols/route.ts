@@ -35,8 +35,8 @@ export async function GET(
     let pagination = null;
 
     if (pageStr || limitStr) {
-      const page = Math.max(1, parseInt(pageStr || '1', 10));
-      const limit = Math.min(500, Math.max(1, parseInt(limitStr || '100', 10)));
+      const page = Math.max(1, parseInt(pageStr || '1', 10) || 1);
+      const limit = Math.min(500, Math.max(1, parseInt(limitStr || '100', 10) || 100));
       const skip = (page - 1) * limit;
 
       symbols = await prisma.codeSymbol.findMany({
@@ -98,8 +98,10 @@ export async function GET(
       })),
     });
   } catch (error: any) {
+    // Log details server-side only; raw Prisma errors expose query shape and schema.
+    console.error('[API /api/cases/[caseId]/symbols Error]', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to retrieve symbols.', code: 'SERVER_ERROR' },
+      { success: false, error: 'Failed to retrieve symbols.', code: 'SERVER_ERROR' },
       { status: 500 }
     );
   }

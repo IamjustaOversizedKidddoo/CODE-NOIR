@@ -1,3 +1,5 @@
+import { readApiKey } from '@/lib/ai/config';
+
 export interface EnvironmentConfigReport {
   isProduction: boolean;
   databaseConfigured: boolean;
@@ -25,13 +27,15 @@ export function validateEnvironment(): EnvironmentConfigReport {
   const configuredProvider = (process.env.AI_PROVIDER || '').toLowerCase();
   const fallbackProvider = (process.env.AI_FALLBACK_PROVIDER || '').toLowerCase();
 
-  const groqKey = process.env.GROQ_API_KEY;
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY;
+  const groqKey = readApiKey('GROQ_API_KEY');
+  const geminiKey = readApiKey('GEMINI_API_KEY', 'GOOGLE_AI_API_KEY');
 
   let activeProvider = 'mock';
   let aiProviderConfigured = false;
 
-  if (configuredProvider === 'groq') {
+  if (configuredProvider === 'mock') {
+    activeProvider = 'mock';
+  } else if (configuredProvider === 'groq') {
     activeProvider = 'groq';
     if (!groqKey) {
       warnings.push(

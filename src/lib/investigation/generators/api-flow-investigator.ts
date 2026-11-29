@@ -10,11 +10,20 @@ export function generateApiFlowInvestigation(
     callEdges: { callerId: string; calleeName: string; line: number }[];
   }
 ): StructuredInvestigation {
-  const matchedEndpoint = projectData.endpoints.find(
+  // Some parsers (e.g. Next.js route handlers) store endpoints without a handlerName;
+  // there the exported function is named after the HTTP method (GET, POST, ...).
+  const target = (targetRouteOrMethod || '').toLowerCase();
+  const endpoints = projectData.endpoints.map((ep) => ({
+    ...ep,
+    method: ep.method || '',
+    path: ep.path || '',
+    handlerName: ep.handlerName || ep.method || '',
+  }));
+  const matchedEndpoint = endpoints.find(
     (ep) =>
-      ep.path.toLowerCase().includes(targetRouteOrMethod.toLowerCase()) ||
-      `${ep.method} ${ep.path}`.toLowerCase().includes(targetRouteOrMethod.toLowerCase()) ||
-      ep.handlerName.toLowerCase().includes(targetRouteOrMethod.toLowerCase())
+      ep.path.toLowerCase().includes(target) ||
+      `${ep.method} ${ep.path}`.toLowerCase().includes(target) ||
+      ep.handlerName.toLowerCase().includes(target)
   );
 
   if (!matchedEndpoint) {
