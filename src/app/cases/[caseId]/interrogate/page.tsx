@@ -90,7 +90,7 @@ export default function InterrogationSystemPage() {
         const sData = await sessRes.json();
         const stData = await statusRes.json();
 
-        if (pData.success) setProject(pData.project);
+        if (pData.success) setProject(pData.case || pData.project);
         if (sData.success) setSession(sData.session);
         if (stData.success) setAiStatus(stData);
       } catch (err) {
@@ -208,7 +208,7 @@ export default function InterrogationSystemPage() {
         projectName={project?.name || 'Crime Scene'}
         primaryLang={project?.primaryLang || 'TypeScript'}
         totalFiles={project?.totalFiles || project?.files?.length || 0}
-        totalSymbols={project?.symbols?.length || 0}
+        totalSymbols={project?.totalSymbols || project?.symbols?.length || 0}
         status={project?.status || 'READY'}
         onOpenSearch={() => setSearchOpen(true)}
       />

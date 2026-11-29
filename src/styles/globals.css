@@ -190,6 +190,34 @@
   box-shadow: 2px 2px 0px #171717;
 }
 
+/* Evidence board: paper with a faint dot grid and grain, like a pinboard sheet */
+.evidence-board-surface {
+  background-color: #FAF8F5;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(23, 23, 23, 0.13) 1px, transparent 0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.09 0 0 0 0 0.09 0 0 0 0 0.09 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 22px 22px, 160px 160px;
+}
+
+/* Lit "yarn" trail: dashes travel from caller to callee to show direction */
+.yarn-flow {
+  stroke-dasharray: 12 7;
+  animation: yarn-flow 0.9s linear infinite;
+}
+
+@keyframes yarn-flow {
+  to {
+    stroke-dashoffset: -19;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yarn-flow {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;

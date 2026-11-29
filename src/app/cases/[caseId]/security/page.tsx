@@ -48,7 +48,7 @@ export default function SecurityMatrixPage() {
         const pData = await projRes.json();
         const fData = await findRes.json();
 
-        if (pData.success) setProject(pData.project);
+        if (pData.success) setProject(pData.case || pData.project);
         if (fData.success && fData.report) {
           setReport(fData.report);
           if (fData.report.findings?.length > 0) {
@@ -173,7 +173,7 @@ export default function SecurityMatrixPage() {
         projectName={project?.name || 'Crime Scene'}
         primaryLang={project?.primaryLang || 'TypeScript'}
         totalFiles={project?.totalFiles || 0}
-        totalSymbols={project?.symbols?.length || 0}
+        totalSymbols={project?.totalSymbols || project?.symbols?.length || 0}
         status={project?.status || 'READY'}
         onOpenSearch={() => setSearchOpen(true)}
       />

@@ -85,7 +85,7 @@ export default function CaseBriefPage() {
         projectName={project.name}
         primaryLang={project.primaryLang || 'TypeScript'}
         totalFiles={project.totalFiles || project.files?.length || 0}
-        totalSymbols={project.symbols?.length || 0}
+        totalSymbols={project.totalSymbols || project.symbols?.length || 0}
         status={project.status}
         onOpenSearch={() => setSearchOpen(true)}
       />

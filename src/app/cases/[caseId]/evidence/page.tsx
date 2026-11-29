@@ -53,7 +53,7 @@ export default function EvidenceLockerPage() {
         const pData = await projRes.json();
 
         if (pData.success && pData.project) {
-          setProject(pData.project);
+          setProject(pData.case || pData.project);
           const target = initialFile
             ? pData.project.files?.find((f: any) => f.path === initialFile)
             : pData.project.files?.[0];
@@ -150,7 +150,7 @@ export default function EvidenceLockerPage() {
         projectName={project?.name || 'Crime Scene'}
         primaryLang={project?.primaryLang || 'TypeScript'}
         totalFiles={project?.totalFiles || project?.files?.length || 0}
-        totalSymbols={project?.symbols?.length || 0}
+        totalSymbols={project?.totalSymbols || project?.symbols?.length || 0}
         status={project?.status || 'READY'}
         onOpenSearch={() => setSearchOpen(true)}
       />
